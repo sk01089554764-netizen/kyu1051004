@@ -1,0 +1,6 @@
+{
+  "name": "군산 조촌 경남아너스빌",
+  "description": "전북특별자치도 군산시 조촌동 경남아너스빌 아파트 공식 분양 안내 - 사업개요, 광역위치도, 단지·동호수배치도, 세대 타입 안내 및 관심고객등록",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
