@@ -1,5 +1,5 @@
 import { useState, useEffect, FormEvent } from 'react';
-import { CheckCircle2, Phone, ChevronDown, ChevronUp } from 'lucide-react';
+import { CheckCircle2, Phone, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import { PROJECT_INFO, UNIT_TYPES, UnitTypeId } from '../data/projectData';
 
 interface RegistrationSectionProps {
@@ -17,6 +17,8 @@ interface RegistrationReceipt {
 }
 
 const STORAGE_KEY = 'gunsan_jochon_honorsville_vip';
+const RECIPIENT_EMAIL = 'sk01089554764@gmail.com';
+const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${RECIPIENT_EMAIL}`;
 
 function formatPhoneNumber(raw: string): string {
   const digits = raw.replace(/\D/g, '').slice(0, 11);
@@ -36,6 +38,8 @@ export default function RegistrationSection({
   const [agreed, setAgreed] = useState(false);
   const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
   const [receipt, setReceipt] = useState<RegistrationReceipt | null>(null);
 
   useEffect(() => {
@@ -49,8 +53,9 @@ export default function RegistrationSection({
     }
   }, []);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg(null);
 
     const trimmedName = name.trim();
@@ -74,28 +79,69 @@ export default function RegistrationSection({
         ? '전체 타입 (상담 후 결정)'
         : `${UNIT_TYPES.find((u) => u.id === preferredType)?.name ?? preferredType} 타입`;
 
+    const submittedAt = new Date().toLocaleString('ko-KR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
     const newReceipt: RegistrationReceipt = {
       id: `VIP-${Math.floor(100000 + Math.random() * 900000)}`,
       name: trimmedName,
       phone: formatPhoneNumber(digits),
       unitType: typeLabel,
       region,
-      submittedAt: new Date().toLocaleString('ko-KR', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+      submittedAt,
     };
 
+    setIsSubmitting(true);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newReceipt));
-    } catch {
-      // ignore storage errors
-    }
+      const response = await fetch(FORMSUBMIT_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          _subject: `[군산 경남아너스빌 디오션] 새 VIP 관심고객 등록 - ${newReceipt.name}`,
+          _template: 'table',
+          _captcha: 'false',
+          _honey: honeypot,
+          접수번호: newReceipt.id,
+          성함: newReceipt.name,
+          연락처: newReceipt.phone,
+          관심타입: newReceipt.unitType,
+          거주지역: newReceipt.region,
+          문의사항: message.trim() || '없음',
+          접수일시: newReceipt.submittedAt,
+        }),
+      });
 
-    setReceipt(newReceipt);
+      const result = (await response.json().catch(() => null)) as {
+        success?: string | boolean;
+        message?: string;
+      } | null;
+
+      if (!response.ok || result?.success === 'false' || result?.success === false) {
+        throw new Error(result?.message || '전송 실패');
+      }
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(newReceipt));
+      } catch {
+        // ignore storage errors
+      }
+
+      setReceipt(newReceipt);
+    } catch {
+      setErrorMsg(
+        `접수 전송 중 오류가 발생했습니다. 잠시 후 다시 시도하시거나 대표번호(${PROJECT_INFO.phone})로 문의해 주세요.`,
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleReset = () => {
@@ -240,6 +286,16 @@ export default function RegistrationSection({
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                <input
+                  type="text"
+                  name="_honey"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="hidden"
+                  aria-hidden="true"
+                />
                 <div className="pb-4 border-b border-[#D4A74A]/20">
                   <h3 className="text-xl font-semibold text-white">관심고객 등록 신청서</h3>
                   <p className="text-xs text-[#EAE0C8]/65 mt-1">
@@ -415,9 +471,17 @@ export default function RegistrationSection({
 
                 <button
                   type="submit"
-                  className="w-full py-4 px-6 bg-gradient-to-r from-[#E8C268] to-[#CFA03F] hover:from-[#F0CE7A] hover:to-[#D8AC4D] text-[#1A140B] text-base font-semibold rounded-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F0CE7A]"
+                  disabled={isSubmitting}
+                  className="w-full py-4 px-6 bg-gradient-to-r from-[#E8C268] to-[#CFA03F] hover:from-[#F0CE7A] hover:to-[#D8AC4D] disabled:opacity-60 disabled:cursor-not-allowed text-[#1A140B] text-base font-semibold rounded-md transition-colors cursor-pointer inline-flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F0CE7A]"
                 >
-                  VIP 관심고객 등록 완료하기
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>접수 내역 전송 중...</span>
+                    </>
+                  ) : (
+                    <span>VIP 관심고객 등록 완료하기</span>
+                  )}
                 </button>
               </form>
             )}
