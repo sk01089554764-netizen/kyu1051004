@@ -17,8 +17,7 @@ interface RegistrationReceipt {
 }
 
 const STORAGE_KEY = 'gunsan_jochon_honorsville_vip';
-const RECIPIENT_EMAIL = 'sk01089554764@gmail.com';
-const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${RECIPIENT_EMAIL}`;
+const NETLIFY_FORM_NAME = 'vip-registration';
 
 function formatPhoneNumber(raw: string): string {
   const digits = raw.replace(/\D/g, '').slice(0, 11);
@@ -97,35 +96,33 @@ export default function RegistrationSection({
     };
 
     setIsSubmitting(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 10000);
+
     try {
-      const response = await fetch(FORMSUBMIT_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          _subject: `[군산 경남아너스빌 디오션] 새 VIP 관심고객 등록 - ${newReceipt.name}`,
-          _template: 'table',
-          _captcha: 'false',
-          _honey: honeypot,
-          접수번호: newReceipt.id,
-          성함: newReceipt.name,
-          연락처: newReceipt.phone,
-          관심타입: newReceipt.unitType,
-          거주지역: newReceipt.region,
-          문의사항: message.trim() || '없음',
-          접수일시: newReceipt.submittedAt,
-        }),
+      const payload = new URLSearchParams({
+        'form-name': NETLIFY_FORM_NAME,
+        'bot-field': honeypot,
+        receiptId: newReceipt.id,
+        name: newReceipt.name,
+        phone: newReceipt.phone,
+        unitType: newReceipt.unitType,
+        region: newReceipt.region,
+        message: message.trim() || '없음',
+        submittedAt: newReceipt.submittedAt,
       });
 
-      const result = (await response.json().catch(() => null)) as {
-        success?: string | boolean;
-        message?: string;
-      } | null;
+      const response = await fetch('/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: payload.toString(),
+        signal: controller.signal,
+      });
 
-      if (!response.ok || result?.success === 'false' || result?.success === false) {
-        throw new Error(result?.message || '전송 실패');
+      if (!response.ok) {
+        throw new Error('전송 실패');
       }
 
       try {
@@ -140,6 +137,7 @@ export default function RegistrationSection({
         `접수 전송 중 오류가 발생했습니다. 잠시 후 다시 시도하시거나 대표번호(${PROJECT_INFO.phone})로 문의해 주세요.`,
       );
     } finally {
+      window.clearTimeout(timeoutId);
       setIsSubmitting(false);
     }
   };
@@ -285,10 +283,17 @@ export default function RegistrationSection({
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              <form
+                name={NETLIFY_FORM_NAME}
+                method="POST"
+                onSubmit={handleSubmit}
+                noValidate
+                className="space-y-5"
+              >
+                <input type="hidden" name="form-name" value={NETLIFY_FORM_NAME} />
                 <input
                   type="text"
-                  name="_honey"
+                  name="bot-field"
                   value={honeypot}
                   onChange={(e) => setHoneypot(e.target.value)}
                   tabIndex={-1}
