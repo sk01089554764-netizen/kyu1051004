@@ -62,6 +62,17 @@ export default function PromoPopup({
 
         {/* Main Benefits Content */}
         <div className="px-6 py-7 space-y-4">
+          {/* Urgent Notice Highlight */}
+          <div className="bg-[#33220E] border border-[#E8C268]/75 rounded-md px-5 py-4 text-center">
+            <p className="text-xs font-semibold text-[#F5DC93] tracking-widest mb-1">
+              긴급공지
+            </p>
+            <p className="font-serif text-xl sm:text-[22px] font-semibold text-white tracking-tight leading-snug">
+              입주 잔금 최대 <span className="text-[#F5DC93] tabular-nums">1억원</span>{' '}
+              <span className="text-[#F5DC93] tabular-nums">2년동안</span> 무이자
+            </p>
+          </div>
+
           <div className="bg-[#251C0E] border border-[#D4A74A]/35 rounded-md p-5 space-y-4">
             <div className="pb-4 border-b border-[#D4A74A]/20">
               <p className="text-xs font-medium text-[#F0CE7A] mb-1">혜택 01</p>

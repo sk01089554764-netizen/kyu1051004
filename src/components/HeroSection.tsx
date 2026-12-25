@@ -46,10 +46,19 @@ export default function HeroSection({ onNavigateRegister }: HeroSectionProps) {
               <br />
               <span className="text-[#F5DC93]">황금빛 품격</span>을 입은 경남아너스빌
             </h1>
-            <p className="text-base sm:text-lg text-[#F5ECD4]/85 leading-relaxed max-w-xl mb-8">
+            <p className="text-base sm:text-lg text-[#F5ECD4]/85 leading-relaxed max-w-xl mb-6">
               롯데몰 350m 도보 7분, 조촌동과 디오션시티를 아우르는 핵심 입지에
               지하 5층~지상 29층 11개동 · 총 873세대 중대형 랜드마크가 완성됩니다.
             </p>
+
+            <div className="mb-8 inline-flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-[#1A140B]/85 border border-[#E2B757]/55 border-l-4 border-l-[#E8C268] rounded-r-md px-5 py-3 backdrop-blur-xs">
+              <span className="text-xs font-semibold text-[#F5DC93] tracking-wider">
+                긴급공지
+              </span>
+              <span className="font-serif text-lg sm:text-xl font-semibold text-white tabular-nums">
+                입주 잔금 최대 1억원 2년동안 무이자
+              </span>
+            </div>
 
             <div className="flex flex-wrap items-center gap-5">
               <button
